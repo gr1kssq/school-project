@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лаборатория выведения на орбиту</title>
+<style>
+:root{--bg:#f6f0e4;--card:#fffcf6;--ink:#5a4c3e;--mute:#7f7262;--line:#e8dccb;--acc:#b8744a;--earth:#dde6e8;--c1:#b8744a;--c2:#6f8aa3;--lim:#b4624a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+:root[data-theme="dark"]{--bg:#1f1a15;--card:#2a231c;--ink:#eadfce;--mute:#a89a88;--line:#41372b;--acc:#d99468;--earth:#33403f;--c1:#d99468;--c2:#8fb0cc;--lim:#d4806a;color-scheme:dark}
+html{font-size:clamp(15px,.83vw,22px)}
+body{margin:0;min-width:1500px;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{min-height:100vh;display:flex;flex-direction:column;padding:.9rem 1.2rem}
+h1{font-size:1.35rem;margin:.2rem 0 .2rem}
+header button{margin-left:auto;white-space:nowrap}
+header h1{white-space:nowrap}
+header{display:flex;align-items:baseline;gap:1.2rem;margin-bottom:.7rem}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:15rem minmax(0,1fr) 23rem;gap:1rem;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.card h2{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+label{display:block;margin:9px 0 0;font-size:.88rem}
+label span{float:right;font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+.stats{display:grid;grid-template-columns:1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.stat b{display:flex;justify-content:space-between;align-items:baseline;font-size:1.12rem;font-variant-numeric:tabular-nums}
+.stat b i{font-style:normal;font-size:1.3rem;font-weight:700}
+.stat small{color:var(--mute)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
+canvas{width:100%;height:auto;aspect-ratio:560/220;display:block}
+[hidden]{display:none!important}
+#c0{width:100%;height:calc(100vh - 32.5rem);min-height:20rem;aspect-ratio:auto;margin:0}
+select{font:inherit;width:100%;padding:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px}
+.note{color:var(--mute);font-size:.82rem;margin-top:12px}
+.player{display:flex;align-items:flex-start;gap:.8rem;margin-top:.7rem}
+.player #play{width:2.8rem;flex:none;font-size:1.05rem;padding:.35rem 0}
+.player select{width:auto;flex:none}
+.tl{position:relative;flex:1;min-width:0;padding-bottom:2.9rem}
+.tl input{width:100%;margin:.45rem 0 0}
+.marks{position:absolute;left:8px;right:8px;top:1.9rem;height:2.4rem;pointer-events:none}
+.marks i{position:absolute;top:-.5rem;width:1px;height:.45rem;background:var(--mute)}
+.marks span{position:absolute;top:0;transform:translateX(-50%);font-size:.72rem;color:var(--mute);white-space:nowrap}
+details.sec{border-top:1px solid var(--line);padding:.6rem 0 .3rem}
+details.sec:first-child{border-top:0;padding-top:0}
+details.sec summary{cursor:pointer;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:.2rem}
+.side{max-height:calc(100vh - 5.5rem);overflow:auto;position:sticky;top:.9rem}
+.help{margin-top:1rem}
+.helpbar button{font-weight:600;padding:.55rem 1.2rem;border-radius:10px 10px 0 0}
+.helpbar button.on{border-color:var(--acc);background:var(--card)}
+#helpBody{border-radius:0 12px 12px 12px;padding:1rem 1.4rem 1.2rem}
+.helptabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+.helptabs button.on{border-color:var(--acc);font-weight:600}
+.hp{max-width:78rem;line-height:1.55}
+.hp h3{font-size:1.05rem;margin:1.1rem 0 .35rem}
+.hp h3:first-child{margin-top:.2rem}
+.hp p,.hp li{margin:.3rem 0}
+.hp ul,.hp ol{padding-left:1.3rem;margin:.3rem 0}
+.hp details{margin:.3rem 0 .6rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .7rem;background:var(--bg)}
+.hp details summary{cursor:pointer;color:var(--acc);font-weight:600}
+.hp .qs>li{margin:.7rem 0}
+.hp dl{margin:.2rem 0}
+.hp dt{font-weight:600;margin-top:.55rem}
+.hp dd{margin:.1rem 0 0 1.1rem}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Лаборатория выведения на орбиту</h1>
+<button id="theme" type="button">Тёмная тема</button></header>
+<div class="grid">
+<div id="stats"><div class="stats" id="live"></div><div class="stats" id="sum" style="margin-top:8px"></div></div>
+<div>
+<div class="card"><h2>Полёт от старта до конечной орбиты</h2>
+<canvas id="c0" width="1100" height="1061"></canvas>
+<div class="player">
+<button id="play" type="button" title="Запуск / пауза">▶</button>
+<div class="tl"><input type="range" id="tl" min="0" max="4000" step="1" value="4000"><div class="marks" id="marks"></div></div>
+<select id="cam" title="Камера"><option value="follow">Камера: за ракетой</option><option value="all">Камера: вся траектория</option></select>
+<select id="dur" title="Длительность показа"><option value="20">Показ 20 с</option><option value="40" selected>Показ 40 с</option><option value="90">Показ 90 с</option></select>
+</div></div>
+<div class="charts">
+<div class="card"><h2>Высота (км) по ходу полёта</h2><canvas id="c1" width="560" height="220"></canvas></div>
+<div class="card"><h2>Скоростной напор q (кПа)</h2><canvas id="c2" width="560" height="220"></canvas></div>
+<div class="card"><h2>Перегрузка (g)</h2><canvas id="c3" width="560" height="220"></canvas></div>
+</div></div>
+<div class="card side" id="ctl"></div>
+</div>
+<section class="help" id="help">
+<div class="helpbar"><button id="helpToggle" type="button" aria-expanded="false">Инструкция ▾</button></div>
+<div class="card" id="helpBody" hidden>
+<div class="helptabs" id="helpTabs">
+<button type="button" data-p="h1" class="on">Знакомство</button><button type="button" data-p="h2">Быстрый старт</button><button type="button" data-p="h3">Картинка и плеер</button><button type="button" data-p="h4">Ползунки и кнопки</button><button type="button" data-p="h5">Числа и графики</button><button type="button" data-p="h6">Словарь</button>
+</div>
+
+<div class="hp" id="h1">
+<h3>Что это за сайт</h3>
+<p>Здесь можно самому «управлять» запуском ракеты и увидеть весь полёт от старта до конечной орбиты. Двухступенчатая ракета стартует с экватора на восток и выводит спутник на круговую орбиту высотой 400 км. Потом спутник включает двигатель и переходит на другую орбиту. Всё это показано одним «фильмом»: нажми ▶ и смотри. Ты меняешь настройки ракеты, а сайт сразу пересчитывает полёт, рисует траекторию и графики.</p>
+<h3>При чём тут реактивное движение</h3>
+<p>Ракете не от чего оттолкнуться в пустоте, и ей это не нужно. Она выбрасывает назад раскалённый газ, и по закону сохранения импульса сама получает импульс вперёд. Сначала ракета и топливо неподвижны, общий импульс равен нулю. Когда газ летит назад, ракета должна лететь вперёд, чтобы сумма осталась нулевой.</p>
+<ul>
+<li><b>Чем быстрее вылетает газ и чем больше его выброшено, тем больше разгоняется ракета.</b> Скорость газа связана с числом <b>Isp</b> (удельный импульс, в секундах): скорость газа примерно равна Isp · 9,8 м/с. При Isp = 300 с это около 2,9 км/с.</li>
+<li><b>Ракета легчеет, пока горит топливо.</b> Тяга почти не меняется, а масса уменьшается, поэтому ускорение растёт (второй закон Ньютона: a = F / m). На графике перегрузки это хорошо видно.</li>
+<li><b>Ступени нужны, чтобы сбросить пустые баки.</b> Пустая ступень это лишняя масса, которую иначе пришлось бы разгонять дальше.</li>
+</ul>
+<p><i>Для любознательных:</i> связь изменения скорости с расходом топлива даёт формула Циолковского Δv = u · ln(m₀ / m₁), где u это скорость газа, m₀ начальная масса, m₁ конечная. По ней сайт считает, сколько топлива уйдёт на переход между орбитами.</p>
+<h3>Почему на восток и с экватора</h3>
+<p>Земля вращается на восток. На экваторе стартовая площадка движется со скоростью около 465 м/с, и ракета получает эту скорость «в подарок». Поэтому и запускают на восток.</p>
+
+<h3>Какая ракета в модели</h3>
+<ul>
+<li><b>Стартовая масса</b> около 31,9 т вместе со спутником массой 500 кг.</li>
+<li><b>1-я ступень:</b> топлива 25 т, пустая масса 2 т, Isp = 300 с, тяга около 470 кН (это в 1,5 раза больше веса ракеты на старте, поэтому она взлетает).</li>
+<li><b>2-я ступень:</b> топлива 4 т, пустая масса 0,4 т, Isp = 350 с, тяга около 72 кН.</li>
+</ul>
+<p>Модель учитывает притяжение Земли (оно слабеет с высотой), сопротивление воздуха (стандартная атмосфера до 200 км), вращение Земли и уменьшение массы ракеты по мере сгорания топлива. Движение плоское: ракета летит в плоскости экватора. Ветер, Луну и Солнце модель не учитывает.</p>
+
+<h3>Что считается удачным запуском</h3>
+<ul>
+<li>Орбита после запуска получилась круговой, высотой <b>400 ± 2 км</b>.</li>
+<li><b>Скоростной напор q ≤ 38 кПа</b>: так называют давление встречного воздуха на ракету. Если оно слишком велико, конструкция может разрушиться.</li>
+<li><b>Перегрузка ≤ 7 g</b>: перегрузка показывает, во сколько раз сила, прижимающая тело к опоре, больше обычного веса. Больше 7 g приборы и люди переносят плохо.</li>
+</ul>
+<p>Если всё выполнено, слева у строки «Условия запуска» появится галочка ✓.</p>
+<p><b>Совет:</b> сайт рассчитан на компьютер или большой планшет с широким экраном. На маленьком экране телефона он будет неудобным.</p>
+</div>
+
+<div class="hp" id="h2" hidden>
+<h3>Начни с этого</h3>
+<ol>
+<li>Нажми <b>▶</b> под картинкой. Запустится весь полёт. Нажми ещё раз, чтобы поставить на паузу. Когда полёт закончится, ▶ запустит его заново с самого начала.</li>
+<li>Потяни за <b>ползунок времени</b>, чтобы перемотать в любое место полёта. Когда ты двигаешь ползунок, показ ставится на паузу.</li>
+<li>Выбери <b>«Показ 90 с»</b>, если хочешь рассмотреть запуск подробнее.</li>
+<li>Попробуй оба режима <b>камеры</b>: «за ракетой» и «вся траектория».</li>
+<li>Двигай любые <b>ползунки справа</b>: траектория, графики и числа пересчитаются сразу.</li>
+<li>Если запутался, нажми <b>«Эталонная программа»</b>: вернутся настройки, при которых запуск удачный.</li>
+</ol>
+<p>Когда страница только открылась, ползунок стоит в конце полёта: так сразу видна вся траектория. Чтобы посмотреть запуск с начала, нажми ▶.</p>
+<h3>Совет по работе</h3>
+<p>Меняй настройки по одной и смотри, что изменилось. Если получилось плохо, ничего страшного: «Эталонная программа» всё вернёт. Если страница «зависла», обнови её (настройки вернутся к начальным).</p>
+</div>
+
+<div class="hp" id="h3" hidden>
+<h3>Картинка</h3>
+<p>Это вид сверху на экватор Земли: ракета летит слева направо.</p>
+<ul>
+<li><b>Голубой круг</b>: Земля. <b>Светлая полоса</b> вокруг неё: атмосфера (до 100 км).</li>
+<li><b>Цветные линии</b>: пройденный путь. Цвет показывает этап: запуск ракеты, спутник на орбите, переход, конечная орбита. Расшифровка в левом верхнем углу картинки; там перечислены только те этапы, до которых дело дошло.</li>
+<li><b>Серый пунктир</b>: путь, который ещё не пройден.</li>
+<li><b>Два пунктирных круга</b>: орбита 400 км и целевая орбита (появляется, когда ракета вышла на орбиту).</li>
+<li><b>Белые кружки</b> на траектории: отделение 1-й ступени и отсечка (выключение) двигателя 2-й. <b>Красные ромбики</b>: включения двигателя при переходе (манёвры). Тот, что ещё не наступил, показан бледным.</li>
+<li><b>Красный треугольник</b>: стартовая площадка. Пока идёт запуск, он стоит на месте, а после выхода на орбиту уезжает вместе с вращающейся Землёй.</li>
+<li><b>Тёмная точка со стрелкой</b>: ракета, а потом спутник. Стрелка показывает направление скорости (её длина всегда одинаковая). <b>Красная чёрточка</b> позади точки: двигатель работает.</li>
+</ul>
+<h3>Как меняется вид</h3>
+<p>Пока ракета запускается, картинка «едет» вместе с Землёй, и ракета сначала поднимается строго вверх. Когда она выходит на орбиту, картинка перестаёт вращаться вместе с Землёй, и спутник виден так, как его видели бы из космоса. Если смотреть из космоса с самого начала, то в первые секунды ракета двигалась бы почти вдоль поверхности, потому что вместе с площадкой она участвует в вращении Земли. По той же причине во время запуска скорость показывается относительно Земли, а потом (в течение минуты) плавно переходит к скорости относительно космоса.</p>
+
+<h3>Проигрыватель под картинкой</h3>
+<ul>
+<li><b>▶ / ⏸</b>: запуск и пауза.</li>
+<li><b>Ползунок времени</b>: положение в полёте. Он неравномерный: запуск занимает почти половину ползунка, чтобы его можно было рассмотреть, хотя в реальности он короче, чем весь остальной полёт. Этапы, которых нет (например, если пауза на орбите равна 0), пропускаются.</li>
+<li><b>Подписи под ползунком</b>: «Старт», «Отделение», «Отсечка», «Орбита», «Манёвр 1», «Манёвр 2». Если подписи не помещаются рядом, они переходят на вторую строку, а когда места совсем нет, скрываются. Чёрточка остаётся на месте.</li>
+<li><b>Камера: за ракетой</b>. В начале масштаб очень крупный, видна площадка и подъём. Потом камера плавно отдаляется и в конце показывает весь пройденный путь.</li>
+<li><b>Камера: вся траектория</b>. Масштаб не меняется, Земля и все орбиты видны сразу.</li>
+<li><b>Показ 20 / 40 / 90 с</b>: за сколько секунд проигрывается весь полёт.</li>
+</ul>
+<p>Если менять настройки во время показа, он продолжится, но по новой траектории.</p>
+<h3>Тема оформления</h3>
+<p>Кнопка вверху справа переключает светлую и тёмную тему. Сайт запоминает твой выбор.</p>
+</div>
+
+<div class="hp" id="h4" hidden>
+<p>Справа три раздела. Заголовок раздела можно нажать, чтобы свернуть его, а потом снова развернуть. Число оранжевого цвета рядом с названием ползунка показывает текущее значение.</p>
+
+<h3>Раздел «Ракета: программа полёта»</h3>
+<ul>
+<li><b>Вертикальный участок, с</b>: сколько секунд ракета летит строго вверх, пока не выберется из плотных нижних слоёв воздуха.</li>
+<li><b>Угол наклона, °</b> и <b>Длительность наклона, с</b>: короткий «наклон» ракеты на восток. После него двигатель толкает ракету вдоль направления её движения, и траектория сама плавно загибается.</li>
+<li><b>Работа 1-й ступени, с</b>: сколько секунд работают двигатели 1-й ступени. Потом она отделяется. Дольше, чем хватает топлива, ступень работать не может, поэтому у ползунка есть предел.</li>
+<li><b>Работа 2-й ступени до отсечки, с</b>: сколько секунд двигатель 2-й ступени разгоняет ракету до отключения.</li>
+<li><b>Пауза до апогея, с</b>: двигатель выключен, ракета летит по инерции вверх до самой высокой точки (апогея).</li>
+<li><b>Закругление орбиты, с</b>: короткое включение двигателя в верхней точке, чтобы орбита стала круговой. Ограничено остатком топлива во 2-й ступени.</li>
+<li><b>Эталонная программа</b>: вернуть удачные настройки.</li>
+<li><b>Найти программу заново</b>: компьютер сам ищет настройки, при которых ракета тратит меньше всего топлива и при этом выполняются условия по q и перегрузке. Он пробует несколько разных начальных вариантов и уточняет лучший. Мелкий текст под кнопками показывает, как идёт поиск: номер варианта, число расчётов, лучший расход топлива и время. Найденные настройки сразу применяются к ползункам и картинке. Работа 2-й ступени, пауза и закругление при этом подбираются автоматически. В конце появится сообщение: «Найдено … кг, все условия выполнены» или «Допустимой программы не нашлось».</li>
+<li><b>Стоп</b>: остановить поиск. Пока поиск идёт, кнопка «Найти программу заново» недоступна.</li>
+</ul>
+
+<h3>Раздел «Спутник на орбите»</h3>
+<ul><li><b>Полёт на орбите до манёвра, мин</b>: сколько минут спутник летает по орбите 400 км, прежде чем включит двигатель для перехода. Один виток по такой орбите занимает около 92 минут. Если поставить 0, манёвр начнётся сразу после запуска. Длина паузы не меняет необходимых Δv: меняется только то, в каком месте орбиты произойдёт манёвр.</li></ul>
+
+<h3>Раздел «Переход на другую орбиту»</h3>
+<ul>
+<li><b>Режим</b>:
+<ul>
+<li><i>Гоман: два импульса (расчёт)</i>: самый экономичный переход. Первый импульс разгоняет спутник, и он по вытянутой орбите поднимается к нужной высоте. Второй импульс в верхней точке делает орбиту круговой. Размеры импульсов (Δv) и момент второго сайт считает сам.</li>
+<li><i>Один импульс (расчёт)</i>: только первый импульс. Спутник поднимется до нужной высоты, но орбита останется вытянутой. Показ идёт один виток по этой орбите.</li>
+<li><i>Ручной ввод двух импульсов</i>: размеры импульсов и время второго задаёшь сам.</li>
+</ul></li>
+<li><b>Целевая высота, км</b>: на какую орбиту хотим перейти. Если выбрать высоту ниже 400 км, импульсы будут тормозящими (слева покажутся их размеры без знака).</li>
+<li><b>Сухая масса, кг</b>: масса спутника без топлива.</li>
+<li><b>Масса топлива, кг</b>: сколько топлива на борту у спутника.</li>
+<li><b>Удельный импульс Isp, с</b>: показатель экономичности двигателя спутника.</li>
+<li><b>Ручной: Δv₁, время 2-го импульса, Δv₂</b>: эти три ползунка появляются только в ручном режиме. Δv это изменение скорости при включении двигателя, в м/с: положительное значение разгоняет спутник, отрицательное тормозит. Время второго импульса считается в минутах от первого. После второго импульса спутник летит ещё один виток по новой орбите.</li>
+</ul>
+
+<h3>Если что-то не получается</h3>
+<p>Нажми «Эталонная программа» и поменяй настройки по одной. Если ракета упала или орбита не та, это нормально: так тоже можно учиться.</p>
+</div>
+
+<div class="hp" id="h5" hidden>
+<h3>Числа слева</h3>
+<p>Три верхних числа меняются по ходу показа, остальные считаются для всего полёта.</p>
+<ul>
+<li><b>Время от старта</b> (формат ч:мм:сс). Над ним написан этап: «Запуск ракеты», «Спутник на орбите», «Переход на другую орбиту» или «Конечная орбита». Во время запуска добавляется стадия: 1-я ступень, 2-я ступень, пауза до апогея, закругление, выход на орбиту.</li>
+<li><b>Высота</b> над поверхностью Земли и <b>скорость</b>.</li>
+<li><b>Расход топлива (ракета)</b>: сколько топлива сгорело за весь запуск.</li>
+<li><b>Орбита после запуска</b>: самая низкая и самая высокая точки орбиты. Галочка, если обе в пределах 400 ± 2 км.</li>
+<li><b>Max-Q</b>: самое большое давление встречного воздуха. Галочка, если не больше 38 кПа.</li>
+<li><b>Макс. перегрузка</b>: самая большая перегрузка. Галочка, если не больше 7 g.</li>
+<li><b>Условия запуска</b>: «выполнены», если выполнены все три условия выше.</li>
+<li><b>Δv манёвров</b>: размеры первого и второго импульса в м/с.</li>
+<li><b>Топливо на переход</b>: сколько топлива потратит спутник. Галочка, если его хватает (оно не больше, чем «Масса топлива»).</li>
+<li><b>Конечная орбита</b>: самая низкая и самая высокая точки орбиты после перехода.</li>
+<li><b>Цель … км</b>: «достигнута», если орбита получилась с точностью около 5 км. В режиме «Один импульс» проверяется только верхняя точка.</li>
+</ul>
+<p>Вместо чисел могут появиться слова: «упала» (ракета или спутник упали на Землю), «падение на Землю» (орбита проходит под поверхностью), «не замкнута» (не хватило скорости удержаться у Земли, ракета улетает).</p>
+<p><b>Галочка ✓</b>: условие выполнено. <b>Крестик ✗</b>: не выполнено.</p>
+
+<h3>Графики внизу</h3>
+<ul>
+<li><b>Высота по ходу полёта.</b> Идёт по всему полёту. Вертикальные пунктиры разделяют этапы, сверху подписаны названия. Горизонтальная «полка» это полёт на орбите 400 км, потом идёт подъём на новую орбиту. Под осью нет времени: график растянут так же, как ползунок времени.</li>
+<li><b>Скоростной напор q (кПа).</b> По горизонтали минуты от старта. Сначала q растёт вместе со скоростью, потом падает, потому что воздух быстро разрежается. Красный пунктир: предел 38 кПа.</li>
+<li><b>Перегрузка (g).</b> По горизонтали минуты от старта. Линия есть только пока двигатели работают, поэтому на паузе до апогея в ней разрыв. Перегрузка растёт внутри каждой ступени и резко падает после отделения. Красный пунктир: предел 7 g.</li>
+<li><b>Чёрная вертикальная линия</b> показывает тот момент полёта, который сейчас на картинке. График q и график перегрузки показывают только запуск: после него линия исчезает.</li>
+</ul>
+</div>
+
+<div class="hp" id="h6" hidden>
+<h3>Словарь</h3>
+<dl>
+<dt>Реактивное движение</dt><dd>движение, которое возникает, когда от тела отделяется и движется в противоположную сторону его часть (например, газ из сопла ракеты).</dd>
+<dt>Импульс</dt><dd>произведение массы тела на его скорость. В замкнутой системе суммарный импульс сохраняется.</dd>
+<dt>Ступень</dt><dd>часть ракеты со своими баками и двигателем. Когда топливо кончилось, ступень отделяется.</dd>
+<dt>Тяга</dt><dd>сила, с которой двигатель толкает ракету.</dd>
+<dt>Удельный импульс (Isp)</dt><dd>показатель экономичности двигателя в секундах. Чем больше, тем быстрее вылетает газ.</dd>
+<dt>Сухая масса</dt><dd>масса аппарата без топлива.</dd>
+<dt>Отсечка</dt><dd>выключение двигателя.</dd>
+<dt>Перегрузка</dt><dd>во сколько раз сила, прижимающая тело к опоре, больше его обычного веса. Измеряется в g.</dd>
+<dt>Скоростной напор q</dt><dd>давление, с которым встречный воздух давит на ракету. Зависит от плотности воздуха и от скорости.</dd>
+<dt>Max-Q</dt><dd>самое большое значение q за полёт.</dd>
+<dt>Орбита</dt><dd>путь тела вокруг планеты под действием её притяжения.</dd>
+<dt>Апогей и перигей</dt><dd>самая высокая и самая низкая точки орбиты над Землёй.</dd>
+<dt>Круговая орбита</dt><dd>орбита, у которой апогей и перигей совпадают.</dd>
+<dt>Манёвр</dt><dd>короткое включение двигателя, чтобы изменить скорость и орбиту.</dd>
+<dt>Δv («дельта вэ»)</dt><dd>изменение скорости при манёвре, в м/с.</dd>
+<dt>Переход Гомана</dt><dd>самый экономичный переход между двумя круговыми орбитами за два импульса.</dd>
+<dt>Атмосфера</dt><dd>воздушная оболочка Земли. С высотой воздух быстро разрежается; выше 100 км его очень мало.</dd>
+</dl>
+</div>
+
+</div>
+</section>
+</main>
+<script>
+// ---------- Физика (СИ) ----------
+const R=6371000,MU=6.674e-11*5.972e24,G0=9.80665,OM=2*Math.PI/86164.1,GS=MU/(R*R);
+const ALT=[0,10,20,30,40,50,60,70,80,90,100,110,120,150,200].map(v=>v*1000);
+const RHO=[1.225,0.4135,0.08891,0.01841,0.003996,0.001027,3.097e-4,8.283e-5,1.846e-5,3.416e-6,5.604e-7,9.708e-8,2.222e-8,2.076e-9,2.541e-10].map(Math.log);
+function rho(h){if(h>=200000)return 0;if(h<=0)return Math.exp(RHO[0]);let i=1;while(ALT[i]<h)i++;const f=(h-ALT[i-1])/(ALT[i]-ALT[i-1]);return Math.exp(RHO[i-1]+f*(RHO[i]-RHO[i-1]))}
+const PAYLOAD=500, M_ALL=500+2000+25000+400+4000;
+const ST=[{dry:2000,fuel:25000,F:1.5*M_ALL*GS,isp:300,S:3.0,cd:0.3},{dry:400,fuel:4000,F:1.5*4900*GS,isp:350,S:1.5,cd:0.3}];
+const OPT={tv:8.105855973872,kick:2.944290422502,tk:5.01466142684,b1:142.32224345708534,b2:167.1758543209778,coast:438.40505966103734,circ:15.401439103285757};
+
+// Расчёт одного полёта. Возвращает траекторию (прореженную для графиков) и итоги.
+function fly(p,out,dtb=0.05){
+  const mdot=ST.map(s=>s.F/(s.isp*G0));
+  const b1=Math.min(Math.max(p.b1,p.tv+p.tk,1),ST[0].fuel/mdot[0]);
+  const b2=Math.min(Math.max(p.b2,1),ST[1].fuel/mdot[1]);
+  const circ=Math.min(Math.max(p.circ,0),Math.max(ST[1].fuel/mdot[1]-b2-0.5,0));
+  const tA=b1, tB=b1+b2, tC=tB+Math.max(p.coast,0), tD=tC+circ, tEnd=tD+120;
+  let t=0,x=R,y=0,vx=0,vy=OM*R,m=PAYLOAD+ST[1].dry+ST[1].fuel+ST[0].dry+ST[0].fuel,sep=false;
+  let cut=null;const sample=[],step=out?0.5:1e9;let nextS=0,maxQ=0,maxG=0,hit=false,fuel=0;
+  const thrust=tt=>{ // -> [stage, dirx, diry] или null
+    if(tt<tA){const k=tt<p.tv?0:(tt<p.tv+p.tk?p.kick:null);return [0,k]}
+    if(tt<tB)return [1,null,'s'];
+    if(tt>=tC&&tt<tD)return [1,null,'v'];
+    return null};
+  const accel=(tt,x,y,vx,vy,m,th)=>{
+    const r=Math.hypot(x,y),h=r-R;let ax=-MU*x/(r*r*r),ay=-MU*y/(r*r*r);
+    const wx=vx+OM*y,wy=vy-OM*x,w=Math.hypot(wx,wy);
+    if(th&&true){const s=ST[th[0]];let ux,uy,bx,by;
+      if(th[1]!==null&&th[2]===undefined){const a=th[1]*Math.PI/180,rx=x/r,ry=y/r;ux=Math.cos(a)*rx-Math.sin(a)*ry;uy=Math.sin(a)*rx+Math.cos(a)*ry}
+      else{if(th[2]==='v'){bx=vx;by=vy}else{bx=wx;by=wy}const b=Math.hypot(bx,by);ux=bx/b;uy=by/b}
+      ax+=s.F*ux/m;ay+=s.F*uy/m}
+    const sIdx=sep?1:0,s=ST[sIdx];
+    if(w>0&&h<200000){const d=0.5*rho(h)*w*s.cd*s.S/m;ax-=d*wx;ay-=d*wy}
+    return [ax,ay]};
+  while(t<tEnd){
+    if(!sep&&t>=tA){sep=true;m-=ST[0].dry+Math.max(ST[0].fuel-mdot[0]*tA,0)}
+    const th=thrust(t+1e-9);
+    let dt=th?dtb:Math.max(1,dtb*10);
+    for(const e of [p.tv,p.tv+p.tk,tA,tB,tC,tD,tEnd])if(e>t+1e-9&&e-t<dt)dt=e-t;
+    const sm=th?mdot[th[0]]:0,f=(tt,s)=>{const a=accel(tt,s[0],s[1],s[2],s[3],s[4],th);return [s[2],s[3],a[0],a[1],-sm]};
+    const s0=[x,y,vx,vy,m],k1=f(t,s0),
+      k2=f(t,s0.map((v,i)=>v+k1[i]*dt/2)),k3=f(t,s0.map((v,i)=>v+k2[i]*dt/2)),k4=f(t,s0.map((v,i)=>v+k3[i]*dt));
+    [x,y,vx,vy,m]=s0.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    if(th)fuel+=sm*dt;t+=dt;if(!cut&&t>=tB-1e-9)cut={x,y,vx,vy,m};
+    const r=Math.hypot(x,y),h=r-R,wx=vx+OM*y,wy=vy-OM*x;
+    const q=0.5*rho(h)*(wx*wx+wy*wy);if(q>maxQ)maxQ=q;
+    if(th){const g=ST[th[0]].F/m/G0;if(g>maxG)maxG=g}
+    if(out&&t>=nextS){sample.push([t,x,y,h,q,th?ST[th[0]].F/m/G0:0,vx,vy]);nextS+=step}
+    if(r<=R&&t>1){hit=true;break}
+  }
+  const r=Math.hypot(x,y),v2=vx*vx+vy*vy,en=v2/2-MU/r,hh=x*vy-y*vx;
+  let peri=NaN,apo=NaN;
+  if(en<0){const a=-MU/(2*en),e=Math.sqrt(Math.max(1+2*en*hh*hh/(MU*MU),0));peri=(a*(1-e)-R)/1000;apo=(a*(1+e)-R)/1000}
+  return {sample,maxQ,maxG,fuel,peri,apo,hit,bound:en<0,t:tEnd,tf:t,cut,tA,tB,tC,tD,end:[x,y,vx,vy]};
+}
+
+// ---------- Оптимизация ----------
+// Свободны 4 числа a=[tv,kick,tk,b1]. Отсечка 2-й ступени (по апогею), пауза и закругление находятся расчётом.
+const RT=R+4e5;
+function closure(a,dtb){
+  const [tv,kick,tk,b1]=a,md=ST.map(s=>s.F/(s.isp*G0)),b1max=ST[0].fuel/md[0],b2max=ST[1].fuel/md[1];
+  if(!(tv>=0&&kick>=0&&tk>=0&&kick<30&&b1>=tv+tk&&b1<=b1max))return null;
+  const base={tv,kick,tk,b1,coast:0,circ:0};
+  const gap=b2=>{const r=fly({...base,b2},false,dtb);return r.hit?-1e9:(r.bound?(r.apo-400)*1000:1e9)};
+  let lo=1,hi=b2max-1;
+  if(gap(lo)>0||gap(hi)<0)return null;
+  for(let i=0;i<14;i++){const mid=(lo+hi)/2;if(gap(mid)<0)lo=mid;else hi=mid}
+  const b2=(lo+hi)/2,s=fly({...base,b2},false,dtb).cut;
+  const r=Math.hypot(s.x,s.y),en=(s.vx*s.vx+s.vy*s.vy)/2-MU/r,A=-MU/(2*en),hh=s.x*s.vy-s.y*s.vx,e=Math.sqrt(Math.max(1+2*en*hh*hh/(MU*MU),0));
+  const sE=(s.x*s.vx+s.y*s.vy)/(e*Math.sqrt(MU*A)),E=Math.atan2(sE,(1-r/A)/e),nn=Math.sqrt(MU/(A*A*A));
+  let tApo=(Math.PI-(E-e*sE))/nn;if(tApo<0)tApo+=2*Math.PI/nn;
+  const rA=A*(1+e),dv=Math.sqrt(MU/rA)-Math.sqrt(MU*(2/rA-1/A));
+  // Две неизвестные: длительность закругления tc (перигей) и смещение манёвра dl относительно апогея (апогей): метод Ньютона 2×2
+  let tc=s.m*(1-Math.exp(-dv/(ST[1].isp*G0)))/md[1],dl=0,res=null,done=false;const tcMax=Math.max(b2max-b2-0.5,0);
+  const run=(c,d)=>{const p={...base,b2,coast:Math.max(tApo-0.5*c+d,0),circ:c},r=fly(p,false,dtb);r.p=p;r.err=r.bound?[(r.peri-400)*1000,(r.apo-400)*1000]:[-1e4,1e4];return r};
+  for(let i=0;i<5&&!done;i++){
+    res=run(tc,dl);if(Math.max(Math.abs(res.err[0]),Math.abs(res.err[1]))<50){done=true;break}
+    const a1=run(tc+0.02,dl),a2=run(tc,dl+0.05),J=[[(a1.err[0]-res.err[0])/0.02,(a2.err[0]-res.err[0])/0.05],[(a1.err[1]-res.err[1])/0.02,(a2.err[1]-res.err[1])/0.05]];
+    const D=J[0][0]*J[1][1]-J[0][1]*J[1][0];if(Math.abs(D)<1e-9)break;
+    tc=Math.min(Math.max(tc-(J[1][1]*res.err[0]-J[0][1]*res.err[1])/D,0),tcMax);dl+=(J[1][0]*res.err[0]-J[0][0]*res.err[1])/D;
+  }
+  if(!done)res=run(tc,dl);
+  if(res.hit||!res.bound||Math.abs(res.peri-400)>2||Math.abs(res.apo-400)>2)return null;
+  return {p:res.p,r:res};
+}
+let MARG=0.01;
+let EVALS=0;
+function objective(a){ // топливо + штраф за превышение q и g (с запасом 1 %)
+  EVALS++;const c=closure(a,0.1);if(!c)return 1e9;
+  const vq=Math.max(0,c.r.maxQ/(38e3*(1-MARG))-1),vg=Math.max(0,c.r.maxG/(7*(1-MARG))-1);
+  return c.r.fuel+4e6*(vq*vq+vg*vg);
+}
+function NM(x0,steps){ // метод Нелдера — Мида, step() делает одну итерацию
+  const d=x0.length;let pts=[x0,...x0.map((v,i)=>x0.map((w,j)=>j===i?w+steps[i]:w))].map(x=>({x,f:objective(x)}));
+  const at=(c,w,t)=>c.map((v,i)=>v+t*(w[i]-v));
+  return {step(){
+    pts.sort((p,q)=>p.f-q.f);const w=pts[d],c=x0.map((_,i)=>pts.slice(0,d).reduce((s,p)=>s+p.x[i],0)/d);
+    const xr=at(c,w.x,-1),fr=objective(xr);
+    if(fr<pts[0].f){const xe=at(c,w.x,-2),fe=objective(xe);pts[d]=fe<fr?{x:xe,f:fe}:{x:xr,f:fr}}
+    else if(fr<pts[d-1].f)pts[d]={x:xr,f:fr};
+    else{const xc=at(c,w.x,fr<w.f?-0.5:0.5),fc=objective(xc);
+      if(fc<Math.min(fr,w.f))pts[d]={x:xc,f:fc};
+      else pts=pts.map((p,i)=>i?{x:at(pts[0].x,p.x,0.5),f:null}:p).map(p=>p.f===null?{x:p.x,f:objective(p.x)}:p)}
+    pts.sort((p,q)=>p.f-q.f);
+    return {x:pts[0].x,f:pts[0].f,done:pts[d].f-pts[0].f<0.5||EVALS>EVALS0+260}}};
+}
+let EVALS0=0;
+const STARTS=()=>{const b=ST[0].fuel/(ST[0].F/(ST[0].isp*G0));return [[10,5,5,0.95*b],[8,3,5,0.91*b],[13,7,5,0.91*b]]};
+</script>
+<script>
+// ---------- Единый интерфейс: старт → орбита → переход ----------
+const $=id=>document.getElementById(id);
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function chart(id,xs,ys,o={}){
+  const c=document.getElementById(id),g=c.getContext("2d"),W=c.width,H=c.height,fs=o.fs||17,pad={l:fs*4,r:fs,t:fs,b:fs*2.5};
+  g.clearRect(0,0,W,H);g.font=fs+"px system-ui,sans-serif";g.lineWidth=fs/9;
+  const xr=o.xr||[Math.min(...xs),Math.max(...xs)],yr=o.yr||[Math.min(...ys,0),Math.max(...ys)*1.05||1];
+  const X=v=>pad.l+(v-xr[0])/(xr[1]-xr[0]||1)*(W-pad.l-pad.r),Y=v=>H-pad.b-(v-yr[0])/(yr[1]-yr[0]||1)*(H-pad.t-pad.b);
+  g.strokeStyle=css("--line");g.fillStyle=css("--mute");g.textAlign="right";
+  for(let i=0;i<=4;i++){const v=yr[0]+(yr[1]-yr[0])*i/4,yy=Y(v);g.beginPath();g.moveTo(pad.l,yy);g.lineTo(W-pad.r,yy);g.stroke();g.fillText(Math.abs(v)>=100?v.toFixed(0):v.toFixed(1),pad.l-fs*.3,yy+fs*.35)}
+  g.textAlign="center";if(!o.noX)for(let i=0;i<=4;i++){g.textAlign=i==4?"right":i==0?"left":"center";const v=xr[0]+(xr[1]-xr[0])*i/4;g.fillText(o.xfmt?o.xfmt(v):v.toFixed(0),X(v),H-pad.b+fs*1.2)}
+  if(o.before)o.before(g,X,Y);
+  if(o.limit!==undefined){g.strokeStyle=css("--lim");g.setLineDash([fs*.3,fs*.25]);g.beginPath();g.moveTo(pad.l,Y(o.limit));g.lineTo(W-pad.r,Y(o.limit));g.stroke();g.setLineDash([])}
+  g.strokeStyle=css(o.color||"--c1");g.beginPath();xs.forEach((v,i)=>i?g.lineTo(X(v),Y(ys[i])):g.moveTo(X(v),Y(ys[i])));g.stroke();if(o.after)o.after(g,X,Y,fs);
+}
+
+function panel(el,defs,S,cb){const rd={};defs.forEach(([k,n,mn,mx,st])=>{const l=document.createElement("label"),s=document.createElement("span"),i=document.createElement("input");
+  i.type="range";i.min=mn;i.max=mx;i.step=st;i.value=S[k];l.append(n,s,i);el.append(l);rd[k]=[i,s,Math.max(0,Math.ceil(-Math.log10(st)))];i.oninput=()=>{S[k]=+i.value;cb()}});
+  return {rd,sync(){for(const k in rd){rd[k][0].value=S[k];rd[k][1].textContent=(+S[k]).toFixed(rd[k][2])}}}}
+function elem(s){const r=Math.hypot(s[0],s[1]),en=(s[2]*s[2]+s[3]*s[3])/2-MU/r;if(en>=0)return {bound:false};
+  const a=-MU/(2*en),h=s[0]*s[3]-s[1]*s[2],e=Math.sqrt(Math.max(1+2*en*h*h/(MU*MU),0));return {bound:true,peri:(a*(1-e)-R)/1e3,apo:(a*(1+e)-R)/1e3,period:2*Math.PI*Math.sqrt(a*a*a/MU)}}
+function prop(s,T,dt,P){const n=Math.max(1,Math.round(T/dt)),h=T/n,f=u=>{const r=Math.hypot(u[0],u[1]),k=-MU/(r*r*r);return [u[2],u[3],k*u[0],k*u[1]]},ad=(u,d,c)=>u.map((v,i)=>v+d[i]*c);
+  for(let i=0;i<n;i++){const a=f(s),b=f(ad(s,a,h/2)),c=f(ad(s,b,h/2)),d=f(ad(s,c,h));s=s.map((v,j)=>v+h/6*(a[j]+2*b[j]+2*c[j]+d[j]));P.x.push(s[0]);P.y.push(s[1]);P.vx.push(s[2]);P.vy.push(s[3]);P.t.push(P.t[P.t.length-1]+h)}return s}
+const kick=(s,dv)=>{const v=Math.hypot(s[2],s[3]);return [s[0],s[1],s[2]+dv*s[2]/v,s[3]+dv*s[3]/v]};
+
+const DEF=[["tv","Вертикальный участок, с",0,40,0.1],["kick","Угол наклона, °",0,15,0.05],["tk","Длительность наклона, с",0,30,0.1],
+["b1","Работа 1-й ступени, с",60,156.5,0.1],["b2","Работа 2-й ступени до отсечки, с",20,190,0.1],["coast","Пауза до апогея, с",0,1500,1],["circ","Закругление орбиты, с",0,60,0.1]];
+const P={...OPT};
+const MS={coast:30,mode:"hohmann",h2:1000,dry:1000,fuel:500,isp:300,dv1:150,t2:50,dv2:150,cam:"follow"};
+const WT=[.45,.10,.225,.225],NAMES=["Запуск ракеты","Спутник на орбите","Переход на другую орбиту","Конечная орбита"],
+ COL=["--c1","--mute","--c2","--ink"],SHORT=["Запуск","Спутник","Переход","Финал"];
+let M=null,U=1,DURS=40,playing=false,lastT=0;
+
+// ----- панель управления -----
+const ctl=$("ctl");
+function section(title,open){const d=document.createElement("details");d.className="sec";d.open=!!open;const s=document.createElement("summary");s.textContent=title;d.append(s);ctl.append(d);return d}
+const sec1=section("Ракета: программа полёта",true),sec2=section("Спутник на орбите",true),sec3=section("Переход на другую орбиту",true);
+const rp=panel(sec1,DEF,P,()=>run());
+const row=document.createElement("div");row.className="row";
+const bReset=document.createElement("button");bReset.textContent="Эталонная программа";
+bReset.onclick=()=>{Object.assign(P,OPT);run()};row.append(bReset);sec1.append(row);
+const oc=document.createElement("div"),bOpt=document.createElement("button"),bStop=document.createElement("button"),prog=document.createElement("p");
+oc.className="row";prog.className="note";bOpt.textContent="Найти программу заново";bStop.textContent="Стоп";bStop.disabled=true;oc.append(bOpt,bStop);sec1.append(oc,prog);
+let stop=false;bStop.onclick=()=>{stop=true};
+const tick=()=>new Promise(r=>setTimeout(r));
+bOpt.onclick=async()=>{
+  stop=false;bOpt.disabled=true;bStop.disabled=false;const t0=performance.now(),starts=STARTS();EVALS=0;let best=null;
+  const consider=c=>{if(!c)return;const ok=c.r.maxQ<=38e3&&c.r.maxG<=7;
+    if(!best||(ok&&!best.ok)||(ok===best.ok&&c.r.fuel<best.c.r.fuel)){best={c,ok};Object.assign(P,c.p);run()}};
+  const sec=()=>((performance.now()-t0)/1000).toFixed(0);
+  for(let k=0;k<starts.length&&!stop;k++){
+    EVALS0=EVALS;prog.textContent=`Старт ${k+1} из ${starts.length}: подготовка…`;await tick();
+    const nm=NM(starts[k],[1.5,0.7,1.5,4]);let st={x:starts[k],f:1e9};
+    do{st=nm.step();prog.textContent=`Старт ${k+1} из ${starts.length}: расчётов ${EVALS}, лучшее ${st.f<1e8?st.f.toFixed(0)+" кг":"—"}, ${sec()} с`;await tick()}while(!st.done&&!stop);
+    consider(st.f<1e8?closure(st.x,0.05):null); // итог пересчитывается с мелким шагом
+    if(st.f<1e8&&!stop){ // второй проход: запас по q и g с 1 % до 0,2 %, новый симплекс вокруг лучшей точки
+      MARG=0.002;EVALS0=EVALS;const n2=NM(st.x,[0.3,0.15,0.3,0.8]);let s2;
+      do{s2=n2.step();prog.textContent=`Старт ${k+1} из ${starts.length}, уточнение: расчётов ${EVALS}, ${sec()} с`;await tick()}while(!s2.done&&!stop);
+      MARG=0.01;consider(s2.f<1e8?closure(s2.x,0.05):null)}
+  }
+  bOpt.disabled=false;bStop.disabled=true;
+  prog.textContent=best?`${stop?"Остановлено":"Готово"} за ${sec()} с, расчётов полёта: ${EVALS}. `+(best.ok?`Найдено ${best.c.r.fuel.toFixed(0)} кг, все условия выполнены.`:"Допустимой программы не нашлось: показана лучшая из найденных."):"Программу найти не удалось.";
+};
+
+const sp=panel(sec2,[["coast","Полёт на орбите до манёвра, мин",0,180,1]],MS,()=>run());
+const sel=document.createElement("select");[["hohmann","Гоман: два импульса (расчёт)"],["single","Один импульс (расчёт)"],["manual","Ручной ввод двух импульсов"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.append(o)});
+sel.onchange=()=>{MS.mode=sel.value;run()};sec3.append(sel);
+const tp=panel(sec3,[["h2","Целевая высота, км",200,2000,10],["dry","Сухая масса, кг",100,5000,50],["fuel","Масса топлива, кг",0,5000,50],["isp","Удельный импульс Isp, с",100,460,5],
+ ["dv1","Ручной: Δv₁ в начале, м/с",-1500,1500,.1],["t2","Ручной: время 2-го импульса, мин",0,300,.01],["dv2","Ручной: Δv₂ во 2-й момент, м/с",-1500,1500,.1]],MS,()=>run());
+
+// ----- построение полёта целиком -----
+function build(){
+  const r=fly(P,true),S=r.sample;
+  const T=[],X=[],Y=[],VX=[],VY=[],Q=[],G=[],PHs=[];
+  const add=(t,x,y,vx,vy,q,g,ph)=>{T.push(t);X.push(x);Y.push(y);VX.push(vx);VY.push(vy);Q.push(q);G.push(g);PHs.push(ph)};
+  S.forEach(s=>add(s[0],s[1],s[2],s[6],s[7],s[4],s[5],0));
+  if(r.tf>T[T.length-1]+1e-6)add(r.tf,r.end[0],r.end[1],r.end[2],r.end[3],0,0,0);
+  const nL=T.length;let tNow=T[nL-1],s=r.end.slice(),crashed=r.hit;
+  const PB=[0,tNow,tNow,tNow,tNow],burns=[];
+  const leg=(dur,ph)=>{
+    if(crashed||!(dur>0))return;
+    const sg={t:[0],x:[s[0]],y:[s[1]],vx:[s[2]],vy:[s[3]]};prop(s,dur,2,sg);
+    let n=sg.t.length;
+    for(let i=1;i<sg.t.length;i++)if(Math.hypot(sg.x[i],sg.y[i])<=R){n=i+1;crashed=true;break}
+    for(let i=1;i<n;i++)add(tNow+sg.t[i],sg.x[i],sg.y[i],sg.vx[i],sg.vy[i],0,0,ph);
+    s=[sg.x[n-1],sg.y[n-1],sg.vx[n-1],sg.vy[n-1]];tNow+=sg.t[n-1]};
+  const tr={has:false,dv1:0,dv2:0,used:0,fin:null,hit:false,r1:0,r2:R+MS.h2*1e3};
+  if(!r.hit&&r.bound){
+    leg(MS.coast*60,1);PB[2]=tNow;
+    if(!crashed){
+      const r1=Math.hypot(s[0],s[1]),v1=Math.hypot(s[2],s[3]),r2=tr.r2,a=(r1+r2)/2;
+      let dv1=MS.dv1,t2=MS.t2*60,dv2=MS.dv2;
+      if(MS.mode!=="manual"){dv1=Math.sqrt(MU*(2/r1-1/a))-v1;t2=Math.PI*Math.sqrt(a*a*a/MU)}
+      tr.has=true;tr.r1=r1;burns.push({t:tNow,x:s[0],y:s[1]});
+      s=kick(s,dv1);
+      if(MS.mode==="single"){const e=elem(s);tr.fin=e;dv2=0;leg(e.bound?Math.min(e.period,4*3600):3600,2);PB[3]=tNow}
+      else{
+        leg(t2,2);PB[3]=tNow;
+        if(!crashed){
+          if(MS.mode!=="manual")dv2=Math.sqrt(MU/Math.hypot(s[0],s[1]))-Math.hypot(s[2],s[3]);
+          burns.push({t:tNow,x:s[0],y:s[1]});
+          s=kick(s,dv2);const e=elem(s);tr.fin=e;leg(e.bound?Math.min(e.period,4*3600):3600,3);
+        }
+      }
+      tr.dv1=dv1;tr.dv2=dv2;
+      tr.used=(MS.dry+MS.fuel)*(1-Math.exp(-(Math.abs(dv1)+Math.abs(dv2))/(MS.isp*G0)));
+      const f=tr.fin;
+      tr.hit=!crashed&&!!f&&f.bound&&(MS.mode==="single"?Math.abs(f.apo-MS.h2)<5:Math.abs(f.peri-MS.h2)<5&&Math.abs(f.apo-MS.h2)<5);
+    }
+  }
+  PB[4]=tNow;for(let i=1;i<4;i++)PB[i]=Math.min(Math.max(PB[i],PB[i-1]),tNow);
+  // система отсчёта показа: вращается вместе с Землёй до выхода на орбиту, потом перестаёт вращаться
+  const tL0=PB[1];
+  for(let i=0;i<T.length;i++){const an=-OM*Math.min(T[i],tL0),co=Math.cos(an),si=Math.sin(an),x=X[i],y=Y[i],vx=VX[i],vy=VY[i];
+    X[i]=x*co-y*si;Y[i]=x*si+y*co;VX[i]=vx*co-vy*si;VY[i]=vx*si+vy*co}
+  const n=T.length,hlo=new Float64Array(n),hhi=new Float64Array(n),vlo=new Float64Array(n),vhi=new Float64Array(n);
+  let a=1e99,b=-1e99,c=1e99,d=-1e99,ext=0;
+  for(let i=0;i<n;i++){a=Math.min(a,Y[i]);b=Math.max(b,Y[i]);c=Math.min(c,X[i]);d=Math.max(d,X[i]);hlo[i]=a;hhi[i]=b;vlo[i]=c;vhi[i]=d;ext=Math.max(ext,Math.abs(X[i]),Math.abs(Y[i]))}
+  const w=[0,1,2,3].map(i=>PB[i+1]-PB[i]>1e-6?WT[i]:0),sw=w.reduce((p,q)=>p+q,0)||1;let acc=0;
+  const sg=w.map((wi,i)=>{const o={t0:PB[i],t1:PB[i+1],u0:acc,u1:acc+wi/sw};acc=o.u1;return o});
+  const lastPh=[0,1,2,3].filter(i=>PB[i+1]-PB[i]>1e-6).pop()||0;
+  M={r,tr,T,X,Y,VX,VY,Q,G,PHs,nL,PB,sg,lastPh,hlo,hhi,vlo,vhi,ext,burns,crashed,ev:{tA:r.tA,tB:r.tB,tC:r.tC,tD:r.tD},tL:PB[1],TT:tNow};
+  // графики
+  const st=Math.max(1,Math.floor(n/700));M.ax=[];M.ay=[];M.amax=1;
+  for(let i=0;i<n;i+=st){M.ax.push(tToU(T[i]));const h=(Math.hypot(X[i],Y[i])-R)/1000;M.ay.push(h);M.amax=Math.max(M.amax,h)}
+  const lim=[];for(let i=0;i<nL;i++)if(T[i]<400)lim.push(i);
+  M.qx=lim.map(i=>T[i]/60);M.qy=lim.map(i=>Q[i]/1000);M.qmax=Math.max(45,...M.qy);
+  const th=[];for(let i=0;i<nL;i++)if(G[i]>0)th.push(i);
+  M.gx=th.map(i=>T[i]/60);M.gy=th.map(i=>G[i]);M.gmax=Math.max(8,...M.gy);
+  // события на траектории
+  M.evp=[];const E=(t,kind)=>{if(t<=PB[1]+1e-6){const p=stateAt(t);M.evp.push({t,kind,x:p.x,y:p.y})}};
+  E(r.tA,"ring");E(r.tB,"ring");burns.forEach(bn=>{const p=stateAt(bn.t);M.evp.push({t:bn.t,kind:"burn",x:p.x,y:p.y})});
+  buildMarks();sumStats();
+}
+function tToU(t){let u=0;for(const g of M.sg)if(g.u1>g.u0&&t>=g.t0)u=g.u0+Math.min((t-g.t0)/(g.t1-g.t0),1)*(g.u1-g.u0);return u}
+function uToT(u){let last=null;for(const g of M.sg)if(g.u1>g.u0){last=g;if(u<=g.u1)return g.t0+(u-g.u0)/(g.u1-g.u0)*(g.t1-g.t0)}return last?last.t1:0}
+function stateAt(t){const T=M.T,n=T.length;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m]<=t)lo=m;else hi=m-1}
+  const k=lo,k2=Math.min(k+1,n-1),f=k2>k?Math.min(Math.max((t-T[k])/(T[k2]-T[k]),0),1):0,L=q=>q[k]+(q[k2]-q[k])*f;
+  const x=L(M.X),y=L(M.Y),lam=t<=M.tL?1:Math.max(0,1-(t-M.tL)/60);
+  return {k,x,y,vx:L(M.VX)+lam*OM*y,vy:L(M.VY)-lam*OM*x,h:Math.hypot(x,y)-R,g:M.G[k],rel:lam>0.5}}
+const phaseAt=t=>{let p=3;for(let i=1;i<4;i++)if(t<M.PB[i]-1e-9){p=i-1;break}return Math.min(p,M.lastPh)};
+const fmtT=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
+const statHTML=rows=>rows.map(([a,b,c])=>`<div class="stat"><small>${a}</small><b><span>${b}</span><i>${c===1?"✓":c===0?"✗":""}</i></b></div>`).join("");
+function buildMarks(){
+  const el=$("marks"),m=M,ev=[{t:0,l:"Старт"},{t:m.ev.tA,l:"Отделение"},{t:m.ev.tB,l:"Отсечка"},{t:m.PB[1],l:"Орбита"}];
+  if(m.tr.has){ev.push({t:m.PB[2],l:"Манёвр 1"});if(MS.mode!=="single"&&m.PB[3]>m.PB[2])ev.push({t:m.PB[3],l:"Манёвр 2"})}
+  const L=ev.filter(e=>e.t<=m.PB[4]+1e-6).map(e=>({...e,u:tToU(e.t)})).sort((p,q)=>p.u-q.u);
+  M.marks=L;layoutMarks()}
+function layoutMarks(){
+  if(!M||!M.marks)return;const el=$("marks"),W=el.clientWidth;let h="";
+  M.marks.forEach(e=>{h+=`<i style="left:${e.u*100}%"></i><span data-u="${e.u}" style="left:${e.u*100}%">${e.l}</span>`});
+  el.innerHTML=h;
+  const right=[-1e9,-1e9],sp=[...el.querySelectorAll("span")];
+  sp.forEach(x=>{const w=x.offsetWidth,l=+x.dataset.u*W-w/2;let row=-1;
+    for(let r=0;r<2;r++)if(l>=right[r]+8){row=r;break}
+    if(row<0){x.remove();return}
+    x.style.top=row*1.05+"rem";right[row]=l+w})}
+function sumStats(){
+  const r=M.r,tr=M.tr,qk=r.maxQ/1000,orbOk=r.bound&&!r.hit&&Math.abs(r.peri-400)<2&&Math.abs(r.apo-400)<2,ok=orbOk&&qk<=38&&r.maxG<=7;
+  const rows=[["Расход топлива (ракета)",r.fuel.toFixed(0)+" кг"],["Орбита после запуска",r.hit?"упала":r.bound?(r.peri>0?r.peri.toFixed(0)+" × "+r.apo.toFixed(0)+" км":"падение на Землю"):"не замкнута",orbOk?1:0],
+   ["Max-Q",qk.toFixed(1)+" кПа",qk<=38?1:0],["Макс. перегрузка",r.maxG.toFixed(2)+" g",r.maxG<=7?1:0],["Условия запуска",ok?"выполнены":"нарушены",ok?1:0]];
+  if(tr.has){rows.push(["Δv манёвров",Math.abs(tr.dv1).toFixed(0)+" / "+Math.abs(tr.dv2).toFixed(0)+" м/с"],["Топливо на переход",tr.used.toFixed(0)+" кг",tr.used<=MS.fuel?1:0],
+   ["Конечная орбита",M.crashed?"упала":tr.fin&&tr.fin.bound?tr.fin.peri.toFixed(0)+" × "+tr.fin.apo.toFixed(0)+" км":"не замкнута"],[MS.mode==="single"?"Апогей "+MS.h2+" км":"Цель "+MS.h2+" км",tr.hit&&tr.used<=MS.fuel?(MS.mode==="single"?"достигнут":"достигнута"):tr.hit?"не хватает топлива":(MS.mode==="single"?"не достигнут":"не достигнута"),tr.hit&&tr.used<=MS.fuel?1:0])}
+  else if(M.crashed&&!r.hit)rows.push(["Спутник","упал",0]);
+  $("sum").innerHTML=statHTML(rows)}
+function liveStats(t,p){
+  const ph=phaseAt(t),e=M.ev;let sub=ph===0?"Запуск":NAMES[ph];
+  if(ph===0)sub+=" · "+(t<e.tA?"1-я ступень":t<e.tB?"2-я ступень":t<e.tC?"пауза до апогея":t<e.tD?"закругление":"выход на орбиту");
+  $("live").innerHTML=statHTML([[sub,"T+ "+fmtT(t)],["Высота",Math.max(p.h/1000,0).toFixed(0)+" км"],[p.rel?"Скорость (отн. Земли)":"Скорость (абсолютная)",(Math.hypot(p.vx,p.vy)/1000).toFixed(2)+" км/с"]])}
+
+// ----- рисование сцены -----
+function drawScene(t,pos){
+  const cv0=$("c0"),g=cv0.getContext("2d"),W=cv0.width,H=cv0.height,k=pos.k,n=M.T.length,col=i=>css(COL[i]);
+  g.clearRect(0,0,W,H);
+  let ch,cv,half;
+  if(MS.cam==="all"){ch=cv=0;half=Math.max(M.ext,R)*1.08}
+  else{const h0=Math.min(M.hlo[k],pos.y),h1=Math.max(M.hhi[k],pos.y),v0=Math.min(M.vlo[k],pos.x),v1=Math.max(M.vhi[k],pos.x);
+    ch=(h0+h1)/2;cv=(v0+v1)/2;half=Math.max(25e3,.6*Math.max(h1-h0,v1-v0))}
+  const sc=Math.min(W,H)/(2*half),S=(x,y)=>[W/2+(y-ch)*sc,H/2-(x-cv)*sc],a0=Math.atan2(ch,cv);
+  const win=r=>{let da=2.2*half*Math.max(W/H,1)/r+.03;if(da>2.4)da=Math.PI;return [da,Math.min(720,Math.max(48,Math.ceil(2*da*r/(half/40))))]};
+  const arc=(r,first)=>{const [da,st]=win(r);for(let i=0;i<=st;i++){const a=a0-da+2*da*i/st,p=S(r*Math.cos(a),r*Math.sin(a));(i||!first)?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}};
+  const sector=(r0,r1)=>{const [da,st]=win(r1);g.beginPath();arc(r1,true);
+    if(r0<=0){if(da<Math.PI){const p=S(0,0);g.lineTo(p[0],p[1])}}else{for(let i=st;i>=0;i--){const a=a0-da+2*da*i/st,p=S(r0*Math.cos(a),r0*Math.sin(a));g.lineTo(p[0],p[1])}}g.closePath()};
+  // Земля, атмосфера
+  g.fillStyle=css("--earth");sector(half>R/4?0:R-4*half,R);g.fill();
+  g.save();g.globalAlpha=.22;g.fillStyle=css("--c2");sector(R,R+1e5);g.fill();g.restore();
+  g.strokeStyle=css("--mute");g.lineWidth=3;g.beginPath();arc(R,true);g.stroke();
+  // опорные орбиты
+  if(M.tr.has){g.save();g.lineWidth=2.5;g.setLineDash([10,9]);g.globalAlpha=.8;
+    g.strokeStyle=css("--mute");g.beginPath();arc(M.tr.r1,true);g.stroke();
+    g.strokeStyle=css("--c2");g.beginPath();arc(M.tr.r2,true);g.stroke();g.restore()}
+  // будущая часть пути
+  const cur=S(pos.x,pos.y);
+  g.save();g.setLineDash([14,12]);g.globalAlpha=.45;g.strokeStyle=css("--mute");g.lineWidth=4;g.beginPath();g.moveTo(cur[0],cur[1]);
+  let lx=cur[0],ly=cur[1];for(let i=k+1;i<n;i++){const p=S(M.X[i],M.Y[i]);if(Math.abs(p[0]-lx)+Math.abs(p[1]-ly)>2.5||i===n-1){g.lineTo(p[0],p[1]);lx=p[0];ly=p[1]}}
+  g.stroke();g.restore();
+  // пройденная часть
+  g.lineWidth=6;g.lineJoin="round";g.lineCap="round";
+  let cp=-1,p0=S(M.X[0],M.Y[0]);lx=p0[0];ly=p0[1];
+  const seg=(i,p)=>{const ph=M.PHs[i];if(ph!==cp){if(cp>=0)g.stroke();cp=ph;g.strokeStyle=col(ph);g.beginPath();g.moveTo(lx,ly)}g.lineTo(p[0],p[1]);lx=p[0];ly=p[1]};
+  for(let i=1;i<=k;i++){const p=S(M.X[i],M.Y[i]);if(Math.abs(p[0]-lx)+Math.abs(p[1]-ly)>1.5||i===k)seg(i,p)}
+  if(k<n-1)seg(k+1,cur);
+  if(cp>=0)g.stroke();
+  // события
+  M.evp.forEach(e=>{const p=S(e.x,e.y),past=e.t<=t;g.save();g.globalAlpha=past?1:.45;g.lineWidth=3;
+    if(e.kind==="burn"){g.fillStyle=css("--lim");g.beginPath();g.moveTo(p[0],p[1]-15);g.lineTo(p[0]+15,p[1]);g.lineTo(p[0],p[1]+15);g.lineTo(p[0]-15,p[1]);g.closePath();g.fill()}
+    else{g.fillStyle=css("--card");g.strokeStyle=css("--ink");g.beginPath();g.arc(p[0],p[1],8,0,7);g.fill();g.stroke()}g.restore()});
+  // стартовая площадка (вращается вместе с Землёй)
+  {const th=OM*Math.max(t-M.tL,0),p=S(R*Math.cos(th),R*Math.sin(th)),dx=Math.sin(th),dy=-Math.cos(th);g.fillStyle=css("--lim");g.beginPath();
+    g.moveTo(p[0]+dx*18,p[1]+dy*18);g.lineTo(p[0]-dy*8,p[1]+dx*8);g.lineTo(p[0]+dy*8,p[1]-dx*8);g.closePath();g.fill()}
+  // ракета / спутник
+  let v=Math.hypot(pos.vx,pos.vy),dx=pos.vy/(v||1),dy=-pos.vx/(v||1);
+  if(v<3){const rr=Math.hypot(pos.x,pos.y);dx=pos.y/rr;dy=-pos.x/rr}
+  if(pos.g>0){g.strokeStyle=css("--lim");g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(cur[0],cur[1]);g.lineTo(cur[0]-dx*38,cur[1]-dy*38);g.stroke()}
+  g.fillStyle=g.strokeStyle=css("--ink");g.lineWidth=5;g.lineCap="round";
+  const x2=cur[0]+dx*70,y2=cur[1]+dy*70,an=Math.atan2(dy,dx);
+  g.beginPath();g.moveTo(cur[0],cur[1]);g.lineTo(x2,y2);g.lineTo(x2-22*Math.cos(an-.45),y2-22*Math.sin(an-.45));g.moveTo(x2,y2);g.lineTo(x2-22*Math.cos(an+.45),y2-22*Math.sin(an+.45));g.stroke();
+  g.beginPath();g.arc(cur[0],cur[1],12,0,7);g.fill();g.strokeStyle=css("--card");g.lineWidth=3;g.stroke();
+  // легенда
+  g.font="24px system-ui,sans-serif";g.textAlign="left";
+  let ly2=40;for(let i=0;i<4;i++){if(M.PB[i+1]-M.PB[i]<=1e-6)continue;g.strokeStyle=col(i);g.lineWidth=6;g.beginPath();g.moveTo(30,ly2-8);g.lineTo(66,ly2-8);g.stroke();
+    g.fillStyle=css("--ink");g.fillText(NAMES[i],78,ly2);ly2+=34}
+}
+function drawCharts(t){
+  const mark=(g,X,Y,x,y1,fs)=>{g.save();g.strokeStyle=css("--ink");g.lineWidth=fs/8;g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y1));g.stroke();g.restore()};
+  chart("c1",M.ax,M.ay,{xr:[0,1],yr:[0,M.amax*1.22],noX:true,
+   before:(g,X,Y)=>{g.save();g.strokeStyle=css("--mute");g.fillStyle=css("--mute");g.font="13px system-ui,sans-serif";g.textAlign="left";g.setLineDash([4,4]);g.lineWidth=1.5;
+     M.sg.forEach((s,i)=>{if(s.u1<=s.u0)return;if(i>0){g.beginPath();g.moveTo(X(s.u0),Y(0));g.lineTo(X(s.u0),Y(M.amax*1.22));g.stroke()}
+       const wpx=X(s.u1)-X(s.u0);if(g.measureText(SHORT[i]).width<wpx*.95)g.fillText(SHORT[i],X(s.u0)+4,Y(M.amax*1.22)+15)});g.restore()},
+   after:(g,X,Y,fs)=>mark(g,X,Y,tToU(t),M.amax*1.22,fs)});
+  if(M.qx.length>1)chart("c2",M.qx,M.qy,{limit:38,color:"--c2",xfmt:v=>v.toFixed(1)+" мин",yr:[0,M.qmax],
+   after:(g,X,Y,fs)=>{if(t/60<=M.qx[M.qx.length-1])mark(g,X,Y,t/60,M.qmax,fs)}});
+  if(M.gx.length>1)chart("c3",M.gx,M.gy,{limit:7,xr:[0,M.tL/60],xfmt:v=>v.toFixed(0)+" мин",yr:[0,M.gmax],
+   after:(g,X,Y,fs)=>{if(t<=M.tL)mark(g,X,Y,t/60,M.gmax,fs)}});
+}
+function fit(){const c=$("c0"),w=Math.round(1061*c.clientWidth/Math.max(c.clientHeight,1));if(w>200&&c.width!==w)c.width=w}
+window.addEventListener("resize",()=>{fit();layoutMarks();render()});
+function render(){
+  if(!M)return;fit();const t=uToT(U),p=stateAt(t);
+  drawScene(t,p);drawCharts(t);liveStats(t,p);$("tl").value=Math.round(U*4000)}
+function run(){
+  rp.sync();sp.sync();tp.sync();sel.value=MS.mode;
+  ["dv1","t2","dv2"].forEach(k=>tp.rd[k][0].parentElement.style.display=MS.mode==="manual"?"":"none");
+  build();render()}
+
+// ----- проигрыватель -----
+const playBtn=$("play"),tl=$("tl");
+function pause(){playing=false;playBtn.textContent="▶"}
+function loop(now){if(!playing)return;U+=(now-lastT)/1000/DURS;lastT=now;if(U>=1){U=1;pause()}render();if(playing)requestAnimationFrame(loop)}
+playBtn.onclick=()=>{if(playing){pause();return}if(U>=.999)U=0;playing=true;playBtn.textContent="⏸";lastT=performance.now();requestAnimationFrame(loop)};
+tl.oninput=()=>{U=tl.value/4000;if(playing)pause();render()};
+$("cam").onchange=e=>{MS.cam=e.target.value;render()};
+$("dur").onchange=e=>{DURS=+e.target.value};
+
+const themeBtn=$("theme");
+function applyTheme(t){document.documentElement.dataset.theme=t;themeBtn.textContent=t==="dark"?"Светлая тема":"Тёмная тема";try{localStorage.setItem("theme",t)}catch(e){}run()}
+themeBtn.onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+let saved="light";try{saved=localStorage.getItem("theme")==="dark"?"dark":"light"}catch(e){}
+applyTheme(saved);
+
+// ----- вкладка «Инструкция» -----
+(()=>{const tg=$("helpToggle"),body=$("helpBody");
+ tg.onclick=()=>{const open=body.hidden;body.hidden=!open;tg.classList.toggle("on",open);tg.setAttribute("aria-expanded",open);tg.textContent=open?"Инструкция ▴":"Инструкция ▾";if(open)body.scrollIntoView({behavior:"smooth",block:"nearest"})};
+ $("helpTabs").onclick=e=>{const b=e.target.closest("button[data-p]");if(!b)return;
+  document.querySelectorAll("#helpTabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".hp").forEach(x=>x.hidden=x.id!==b.dataset.p)}})();
+</script>
+</body>
+</html>
